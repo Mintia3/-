@@ -1,0 +1,1444 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ToDoリスト</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 25px;
+  font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  color: #59445f;
+  background:
+    radial-gradient(ellipse at 15% 15%, #fff 0%, transparent 35%),
+    radial-gradient(ellipse at 85% 20%, #fce1f2 0%, transparent 38%),
+    radial-gradient(ellipse at 45% 85%, #e8dcff 0%, transparent 45%),
+    linear-gradient(135deg, #e9d9ff, #f9e5f1, #e4e9ff);
+  background-attachment: fixed;
+  position: relative;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 30%, #ffffff88 0 8%, transparent 25%),
+    radial-gradient(ellipse at 70% 60%, #ffffff77 0 10%, transparent 30%),
+    radial-gradient(ellipse at 90% 10%, #ffffff66 0 8%, transparent 25%);
+  filter: blur(20px);
+  animation: cloud 12s ease-in-out infinite alternate;
+}
+
+@keyframes cloud {
+  from { transform: translateX(-12px) translateY(0); }
+  to { transform: translateX(12px) translateY(10px); }
+}
+
+button, input, select, textarea { font: inherit; }
+
+button {
+  border: none;
+  border-radius: 15px;
+  padding: 9px 15px;
+  background: #f5cbdc;
+  color: #694d65;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  background: #edb5d0;
+  transform: translateY(-1px);
+}
+
+input, select, textarea {
+  border: 1px solid #e3cde9;
+  border-radius: 12px;
+  padding: 9px;
+  background: #fffdfd;
+  color: #59445f;
+  min-width: 0;
+}
+
+h1 {
+  text-align: center;
+  color: #8d669c;
+  margin: 5px 0 20px;
+}
+
+h2 {
+  margin-top: 0;
+  color: #9873a5;
+}
+
+.top-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.background-settings {
+  max-width: 500px;
+  margin: 0 0 20px auto;
+  padding: 15px;
+  border-radius: 18px;
+  background: #ffffffc9;
+  box-shadow: 0 5px 20px #9875a522;
+}
+
+.background-settings h3 {
+  margin: 0 0 12px;
+  color: #9873a5;
+}
+
+.setting-row {
+  display: grid;
+  grid-template-columns: 105px 1fr 45px;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.setting-row label {
+  font-size: 13px;
+}
+
+.setting-row input[type="range"] {
+  width: 100%;
+  accent-color: #b58bca;
+  padding: 0;
+}
+
+.setting-value {
+  text-align: right;
+  font-size: 12px;
+}
+
+.background-buttons {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.mode-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.mode-buttons button.active {
+  background: #c9b2ed;
+  color: white;
+}
+
+.workspace-wrap {
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns:
+    minmax(300px, 1.1fr)
+    minmax(260px, .8fr)
+    minmax(300px, 1.1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 900px;
+}
+
+.panel {
+  background: #ffffffd9;
+  border: 1px solid #ffffff;
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 8px 25px #9875a522;
+  min-width: 0;
+}
+
+.hidden { display: none !important; }
+
+.add-area {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.add-area input { flex: 1; width: 100%; }
+
+.todo-options {
+  display: flex;
+  gap: 7px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+
+.todo-options select { flex: 1; }
+
+.todo-list {
+  padding: 0;
+  list-style: none;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 7px;
+  margin: 8px 0;
+  border-radius: 13px;
+  background: #fff9fc;
+  border-left: 5px solid #d9b9eb;
+  overflow-wrap: anywhere;
+}
+
+.todo-item input[type="checkbox"] { accent-color: #b58bca; }
+
+.todo-text { flex: 1; min-width: 0; }
+
+.todo-item.done .todo-text {
+  text-decoration: line-through;
+  opacity: .5;
+}
+
+.todo-item button {
+  padding: 6px 10px;
+  flex-shrink: 0;
+}
+
+.category-area {
+  display: flex;
+  gap: 6px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+
+.category-area input { flex: 1; min-width: 90px; }
+
+.category-filter {
+  width: 100%;
+  margin: 5px 0;
+}
+
+.calculator-display {
+  width: 100%;
+  height: 65px;
+  font-size: 24px;
+  text-align: right;
+  margin-bottom: 10px;
+  background: #fffaff;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.calc-grid button {
+  min-height: 43px;
+  font-size: 15px;
+  padding: 5px;
+  background: #eee3f7;
+}
+
+.calc-grid button.operator { background: #f5d5e7; }
+
+.calc-grid button.equal {
+  background: #cbb5e9;
+  color: white;
+}
+
+.calc-help {
+  font-size: 12px;
+  color: #987f9d;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+
+.memo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.memo-toolbar button.selected {
+  background: #cbb5e9;
+  color: white;
+}
+
+.memo-toolbar input[type="color"] {
+  width: 40px;
+  height: 38px;
+  padding: 3px;
+}
+
+.memo-sheet {
+  position: relative;
+  min-height: 360px;
+  background: #fffefa;
+  border: 1px solid #e8d8eb;
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+#memoText {
+  position: relative;
+  z-index: 1;
+  min-height: 360px;
+  padding: 15px;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+
+#drawingCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.memo-save-area, .memo-open-area {
+  display: flex;
+  gap: 7px;
+  margin: 12px 0;
+}
+
+.memo-save-area input,
+.memo-open-area select {
+  flex: 1;
+  width: 100%;
+}
+
+.memo-status {
+  font-size: 13px;
+  color: #9873a5;
+  min-height: 20px;
+  margin: 6px 0;
+}
+
+.memo-note {
+  font-size: 12px;
+  color: #9b849f;
+  line-height: 1.6;
+}
+
+@media(max-width: 650px) {
+  body { padding: 12px; }
+  .workspace { min-width: 900px; }
+  .background-settings { margin-left: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="top-controls">
+  <button onclick="document.getElementById('backgroundFile').click()">
+    🖼 背景画像を選ぶ
+  </button>
+  <input type="file" id="backgroundFile" accept="image/*" hidden>
+  <button onclick="removeBackground()">背景画像を外す</button>
+</div>
+
+<!-- 背景調節パネル -->
+<section class="background-settings">
+  <h3>☁️ 背景の調節</h3>
+
+  <div class="setting-row">
+    <label for="bgZoom">拡大・縮小</label>
+    <input type="range" id="bgZoom" min="50" max="200" value="100">
+    <span class="setting-value" id="bgZoomValue">100%</span>
+  </div>
+
+  <div class="setting-row">
+    <label for="bgX">左右の位置</label>
+    <input type="range" id="bgX" min="0" max="100" value="50">
+    <span class="setting-value" id="bgXValue">50%</span>
+  </div>
+
+  <div class="setting-row">
+    <label for="bgY">上下の位置</label>
+    <input type="range" id="bgY" min="0" max="100" value="50">
+    <span class="setting-value" id="bgYValue">50%</span>
+  </div>
+
+  <div class="background-buttons">
+    <button onclick="resetBackgroundSettings()">設定をリセット</button>
+  </div>
+</section>
+
+<h1>ToDoリスト</h1>
+
+<div class="mode-buttons">
+  <button id="todoModeButton" class="active" onclick="toggleMode('todo')">📋 ToDo</button>
+  <button id="calcModeButton" class="active" onclick="toggleMode('calc')">🧮 計算機</button>
+  <button id="memoModeButton" class="active" onclick="toggleMode('memo')">📝 メモ</button>
+</div>
+
+<div class="workspace-wrap">
+<div class="workspace">
+
+<section class="panel" id="todoPanel">
+  <h2>📋 ToDoリスト</h2>
+
+  <div class="add-area">
+    <input id="todoInput" placeholder="やることを入力">
+    <button onclick="addTodo()">追加</button>
+  </div>
+
+  <div class="todo-options">
+    <input type="date" id="todoDate" title="期日">
+    <select id="todoCategory">
+      <option value="">カテゴリーなし</option>
+    </select>
+  </div>
+
+  <div class="category-area">
+    <input id="categoryName" placeholder="カテゴリー名">
+    <input id="categoryColor" type="color" value="#d9b9eb">
+    <button onclick="addCategory()">カテゴリー追加</button>
+  </div>
+
+  <select id="categoryFilter" class="category-filter" onchange="renderTodos()">
+    <option value="">すべてのカテゴリー</option>
+  </select>
+
+  <ul id="todoList" class="todo-list"></ul>
+
+  <p class="memo-note">
+    ★を押すと重要なタスクにできます。期日が近い順に表示されます。
+  </p>
+
+  <button onclick="requestNotificationPermission()">🔔 通知を許可する</button>
+</section>
+
+<section class="panel" id="calcPanel">
+  <h2>🧮 計算機</h2>
+
+  <input id="calcDisplay" class="calculator-display" readonly>
+
+  <div class="calc-grid">
+    <button onclick="calcInput('7')">7</button>
+    <button onclick="calcInput('8')">8</button>
+    <button onclick="calcInput('9')">9</button>
+    <button class="operator" onclick="calcInput('/')">÷</button>
+
+    <button onclick="calcInput('4')">4</button>
+    <button onclick="calcInput('5')">5</button>
+    <button onclick="calcInput('6')">6</button>
+    <button class="operator" onclick="calcInput('*')">×</button>
+
+    <button onclick="calcInput('1')">1</button>
+    <button onclick="calcInput('2')">2</button>
+    <button onclick="calcInput('3')">3</button>
+    <button class="operator" onclick="calcInput('-')">−</button>
+
+    <button onclick="calcInput('0')">0</button>
+    <button onclick="calcInput('.')">.</button>
+    <button onclick="calcInput('(')">(</button>
+    <button class="operator" onclick="calcInput('+')">+</button>
+
+    <button onclick="calcInput(')')">)</button>
+    <button onclick="calcInput('π')">π</button>
+    <button onclick="calcInput('^2')">x²</button>
+    <button onclick="calcInput('^')">xʸ</button>
+
+    <button onclick="calcInput('√(')">√</button>
+    <button onclick="calcInput('∛(')">∛</button>
+    <button onclick="calcInput('sin(')">sin</button>
+    <button onclick="calcInput('cos(')">cos</button>
+
+    <button onclick="calcInput('tan(')">tan</button>
+    <button onclick="calcInput('log(')">log</button>
+    <button onclick="calcInput('ln(')">ln</button>
+    <button onclick="calcInput('abs(')">abs</button>
+
+    <button onclick="calcInput('!')">n!</button>
+    <button onclick="calcInput('%')">mod</button>
+    <button onclick="calcDelete()">⌫</button>
+    <button onclick="calcClear()">C</button>
+
+    <button class="equal" style="grid-column:span 4" onclick="calculate()">＝</button>
+  </div>
+
+  <p class="calc-help">
+    sin・cos・tanは度数法です。べき乗は ^ を使います。
+    例：2^3 は 8、5! は 120 です。
+  </p>
+</section>
+
+<section class="panel" id="memoPanel">
+  <h2>📝 メモ帳</h2>
+
+  <div class="memo-save-area">
+    <input id="memoName" placeholder="メモの名前">
+    <button onclick="saveNamedMemo()">保存</button>
+  </div>
+
+  <div class="memo-open-area">
+    <select id="savedMemoSelect">
+      <option value="">保存したメモを選択</option>
+    </select>
+    <button onclick="loadSelectedMemo()">開く</button>
+    <button onclick="deleteNamedMemo()">削除</button>
+  </div>
+
+  <div class="memo-toolbar">
+    <button id="textModeButton" class="selected" onclick="setMemoMode('text')">文字</button>
+    <button id="penModeButton" onclick="setMemoMode('pen')">✏️ ペン</button>
+    <button id="eraserModeButton" onclick="setMemoMode('eraser')">消しゴム</button>
+    <input type="color" id="penColor" value="#75528e" title="ペンの色">
+    <input type="range" id="penSize" min="1" max="25" value="4" title="ペンの太さ">
+    <button onclick="clearDrawing()">絵を全消去</button>
+  </div>
+
+  <div class="memo-sheet" id="memoSheet">
+    <div id="memoText" contenteditable="true" spellcheck="false"></div>
+    <canvas id="drawingCanvas"></canvas>
+  </div>
+
+  <div class="memo-toolbar">
+    <button onclick="saveDraftMemo()">下書きを保存</button>
+    <button onclick="clearMemo()">メモを新規作成</button>
+  </div>
+
+  <p class="memo-status" id="memoStatus"></p>
+  <p class="memo-note">文字と絵を一緒に保存できます。</p>
+</section>
+
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* 背景画像と設定 */
+
+const defaultBgSettings = {
+  zoom: 100,
+  x: 50,
+  y: 50
+};
+
+let bgSettings = {
+  ...defaultBgSettings,
+  ...JSON.parse(localStorage.getItem("backgroundSettings") || "{}")
+};
+
+let backgroundImageData = null;
+
+function saveBackgroundSettings() {
+  localStorage.setItem("backgroundSettings", JSON.stringify(bgSettings));
+}
+
+function updateBackgroundSettings() {
+  $("bgZoom").value = bgSettings.zoom;
+  $("bgX").value = bgSettings.x;
+  $("bgY").value = bgSettings.y;
+
+  $("bgZoomValue").textContent = bgSettings.zoom + "%";
+  $("bgXValue").textContent = bgSettings.x + "%";
+  $("bgYValue").textContent = bgSettings.y + "%";
+
+  applyBackground();
+  saveBackgroundSettings();
+}
+
+function applyBackground() {
+  if (!backgroundImageData) {
+    document.body.style.backgroundImage = "";
+    document.body.style.backgroundSize = "";
+    document.body.style.backgroundPosition = "";
+    document.body.style.backgroundRepeat = "";
+    document.body.style.backgroundAttachment = "fixed";
+    return;
+  }
+
+  document.body.style.backgroundImage =
+    "linear-gradient(#ffffff22,#ffffff22),url('" + backgroundImageData + "')";
+
+  document.body.style.backgroundSize = bgSettings.zoom + "% auto";
+  document.body.style.backgroundPosition =
+    bgSettings.x + "% " + bgSettings.y + "%";
+
+  document.body.style.backgroundRepeat = "no-repeat";
+  document.body.style.backgroundAttachment = "fixed";
+}
+
+$("bgZoom").addEventListener("input", e => {
+  bgSettings.zoom = Number(e.target.value);
+  updateBackgroundSettings();
+});
+
+$("bgX").addEventListener("input", e => {
+  bgSettings.x = Number(e.target.value);
+  updateBackgroundSettings();
+});
+
+$("bgY").addEventListener("input", e => {
+  bgSettings.y = Number(e.target.value);
+  updateBackgroundSettings();
+});
+
+function resetBackgroundSettings() {
+  bgSettings = { ...defaultBgSettings };
+  updateBackgroundSettings();
+}
+
+function removeBackground() {
+  if (!confirm("背景画像を外して、雲の背景に戻しますか？")) return;
+
+  backgroundImageData = null;
+  applyBackground();
+
+  if (db) {
+    setDBData("myBackground", null).catch(console.error);
+  }
+}
+
+$("backgroundFile").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("画像ファイルを選択してください。");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = async () => {
+    backgroundImageData = reader.result;
+
+    try {
+      await setDBData("myBackground", backgroundImageData);
+      updateBackgroundSettings();
+    } catch (error) {
+      alert("背景画像を保存できませんでした。");
+    }
+  };
+
+  reader.readAsDataURL(file);
+  event.target.value = "";
+});
+
+/* パネル切り替え */
+
+const modes = { todo: true, calc: true, memo: true };
+
+function toggleMode(mode) {
+  modes[mode] = !modes[mode];
+  $(mode + "Panel").classList.toggle("hidden", !modes[mode]);
+  $(mode + "ModeButton").classList.toggle("active", modes[mode]);
+
+  if (mode === "memo" && modes.memo) {
+    requestAnimationFrame(resizeCanvas);
+  }
+}
+
+/* ToDo・カテゴリー */
+
+let todos = JSON.parse(localStorage.getItem("myTodos") || "[]");
+let categories = JSON.parse(localStorage.getItem("myCategories") || "[]");
+
+function saveTodos() {
+  localStorage.setItem("myTodos", JSON.stringify(todos));
+}
+
+function saveCategories() {
+  localStorage.setItem("myCategories", JSON.stringify(categories));
+}
+
+function addCategory() {
+  const name = $("categoryName").value.trim();
+  const color = $("categoryColor").value;
+
+  if (!name) return alert("カテゴリー名を入力してください。");
+  if (categories.some(c => c.name === name)) return alert("同じ名前のカテゴリーがあります。");
+
+  categories.push({ id: crypto.randomUUID(), name, color });
+  saveCategories();
+  $("categoryName").value = "";
+  updateCategorySelects();
+  renderTodos();
+}
+
+function updateCategorySelects() {
+  const todoSelect = $("todoCategory");
+  const filter = $("categoryFilter");
+
+  const currentTodo = todoSelect.value;
+  const currentFilter = filter.value;
+
+  todoSelect.innerHTML = '<option value="">カテゴリーなし</option>';
+  filter.innerHTML = '<option value="">すべてのカテゴリー</option>';
+
+  categories.forEach(c => {
+    const a = document.createElement("option");
+    a.value = c.id;
+    a.textContent = c.name;
+    todoSelect.appendChild(a);
+
+    const b = document.createElement("option");
+    b.value = c.id;
+    b.textContent = c.name;
+    filter.appendChild(b);
+  });
+
+  todoSelect.value = currentTodo;
+  filter.value = currentFilter;
+}
+
+function addTodo() {
+  const input = $("todoInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  todos.push({
+    id: crypto.randomUUID(),
+    text,
+    date: $("todoDate").value,
+    category: $("todoCategory").value,
+    done: false,
+    important: false,
+    notified: false
+  });
+
+  input.value = "";
+  $("todoDate").value = "";
+  saveTodos();
+  renderTodos();
+  input.focus();
+}
+
+$("todoInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") addTodo();
+});
+
+function renderTodos() {
+  const list = $("todoList");
+  list.innerHTML = "";
+  const filter = $("categoryFilter").value;
+
+  const sorted = [...todos].sort((a, b) => {
+    if (a.important !== b.important) return Number(b.important) - Number(a.important);
+    if (!a.date) return 1;
+    if (!b.date) return -1;
+    return a.date.localeCompare(b.date);
+  });
+
+  sorted.forEach(todo => {
+    if (filter && todo.category !== filter) return;
+
+    const li = document.createElement("li");
+    li.className = "todo-item" + (todo.done ? " done" : "");
+
+    const category = categories.find(c => c.id === todo.category);
+    if (category) li.style.borderLeftColor = category.color;
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = todo.done;
+    checkbox.addEventListener("change", () => {
+      todo.done = checkbox.checked;
+      saveTodos();
+      renderTodos();
+    });
+
+    const text = document.createElement("span");
+    text.className = "todo-text";
+    text.textContent = todo.text;
+
+    if (todo.date) {
+      const date = document.createElement("small");
+      date.textContent = " 📅 " + todo.date;
+      text.appendChild(date);
+    }
+
+    if (category) {
+      const cat = document.createElement("small");
+      cat.textContent = " [" + category.name + "]";
+      text.appendChild(cat);
+    }
+
+    const star = document.createElement("button");
+    star.textContent = todo.important ? "★" : "☆";
+    star.addEventListener("click", () => {
+      todo.important = !todo.important;
+      saveTodos();
+      renderTodos();
+    });
+
+    const del = document.createElement("button");
+    del.textContent = "削除";
+    del.addEventListener("click", () => {
+      if (!confirm("本当に削除しますか？")) return;
+      todos = todos.filter(t => t.id !== todo.id);
+      saveTodos();
+      renderTodos();
+    });
+
+    li.append(checkbox, text, star, del);
+    list.appendChild(li);
+  });
+}
+
+/* 通知 */
+
+function requestNotificationPermission() {
+  if (!("Notification" in window)) {
+    alert("このブラウザは通知に対応していません。");
+    return;
+  }
+
+  Notification.requestPermission().then(permission => {
+    alert(permission === "granted" ? "通知が許可されました。" : "通知が許可されませんでした。");
+    checkDeadlines();
+  });
+}
+
+function checkDeadlines() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  todos.forEach(todo => {
+    if (!todo.date || todo.done || todo.notified) return;
+
+    const due = new Date(todo.date + "T00:00:00");
+    const days = Math.round((due - today) / 86400000);
+
+    if (days === 7) {
+      new Notification("提出期限のお知らせ", {
+        body: "「" + todo.text + "」の期限まであと1週間です。"
+      });
+      todo.notified = true;
+      saveTodos();
+    }
+  });
+}
+
+setInterval(checkDeadlines, 60000);
+
+/* 計算機 */
+
+let calcExpression = "";
+
+function calcInput(value) {
+  calcExpression += value;
+  $("calcDisplay").value = calcExpression;
+}
+
+function calcClear() {
+  calcExpression = "";
+  $("calcDisplay").value = "";
+}
+
+function calcDelete() {
+  calcExpression = calcExpression.slice(0, -1);
+  $("calcDisplay").value = calcExpression;
+}
+
+function tokenize(str) {
+  const tokens = [];
+  let i = 0;
+
+  while (i < str.length) {
+    const rest = str.slice(i);
+
+    if (/^\s+/.test(rest)) { i++; continue; }
+
+    const number = rest.match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
+    if (number) {
+      tokens.push({ type: "number", value: Number(number[0]) });
+      i += number[0].length;
+      continue;
+    }
+
+    const name = rest.match(/^(sin|cos|tan|log|ln|abs|sqrt|cbrt|π)/);
+    if (name) {
+      tokens.push({ type: "name", value: name[0] });
+      i += name[0].length;
+      continue;
+    }
+
+    if ("+-*/%^!()".includes(str[i])) {
+      tokens.push({ type: str[i], value: str[i] });
+      i++;
+      continue;
+    }
+
+    if (str[i] === "√" || str[i] === "∛") {
+      tokens.push({ type: "name", value: str[i] === "√" ? "sqrt" : "cbrt" });
+      i++;
+      continue;
+    }
+
+    throw new Error("使えない文字があります");
+  }
+
+  return tokens;
+}
+
+function parseExpression(tokens) {
+  let pos = 0;
+  const peek = () => tokens[pos];
+
+  function eat(type) {
+    if (peek() && peek().type === type) {
+      return tokens[pos++];
+    }
+    return null;
+  }
+
+  function primary() {
+    if (eat("+")) return primary();
+    if (eat("-")) return -primary();
+
+    if (eat("(")) {
+      const value = addSub();
+      if (!eat(")")) throw new Error("かっこが閉じていません");
+      return value;
+    }
+
+    const t = peek();
+
+    if (t && t.type === "number") {
+      pos++;
+      return t.value;
+    }
+
+    if (t && t.type === "name") {
+      pos++;
+      if (t.value === "π") return Math.PI;
+      if (!eat("(")) throw new Error("関数の後に ( が必要です");
+
+      const x = addSub();
+      if (!eat(")")) throw new Error("かっこが閉じていません");
+
+      switch (t.value) {
+        case "sin": return Math.sin(x * Math.PI / 180);
+        case "cos": return Math.cos(x * Math.PI / 180);
+        case "tan": return Math.tan(x * Math.PI / 180);
+        case "log": return Math.log10(x);
+        case "ln": return Math.log(x);
+        case "abs": return Math.abs(x);
+        case "sqrt": return Math.sqrt(x);
+        case "cbrt": return Math.cbrt(x);
+      }
+    }
+
+    throw new Error("数式を確認してください");
+  }
+
+  function factorial(n) {
+    if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error("階乗は0以上170以下の整数にしてください");
+    let result = 1;
+    for (let i = 2; i <= n; i++) result *= i;
+    return result;
+  }
+
+  function postfix() {
+    let value = primary();
+    while (eat("!")) value = factorial(value);
+    return value;
+  }
+
+  function power() {
+    let value = postfix();
+    if (eat("^")) value = Math.pow(value, unary());
+    return value;
+  }
+
+  function unary() { return power(); }
+
+  function multiply() {
+    let value = unary();
+    while (true) {
+      if (eat("*")) value *= unary();
+      else if (eat("/")) value /= unary();
+      else if (eat("%")) value %= unary();
+      else break;
+    }
+    return value;
+  }
+
+  function addSub() {
+    let value = multiply();
+    while (true) {
+      if (eat("+")) value += multiply();
+      else if (eat("-")) value -= multiply();
+      else break;
+    }
+    return value;
+  }
+
+  const result = addSub();
+  if (pos !== tokens.length) throw new Error("数式を確認してください");
+  return result;
+}
+
+function calculate() {
+  try {
+    if (!calcExpression) return;
+    const result = parseExpression(tokenize(calcExpression));
+
+    if (!Number.isFinite(result)) throw new Error("計算できない値です");
+
+    calcExpression = String(Number(result.toPrecision(12)));
+    $("calcDisplay").value = calcExpression;
+  } catch (error) {
+    $("calcDisplay").value = "エラー";
+    calcExpression = "";
+  }
+}
+
+/* メモ用IndexedDB */
+
+const DB_NAME = "FluffyTodoDatabase";
+const DB_VERSION = 2;
+const STORE_NAME = "background";
+const MEMO_KEY = "namedMemos";
+
+let db = null;
+let namedMemos = [];
+let currentMemoId = null;
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onupgradeneeded = event => {
+      const database = event.target.result;
+      if (!database.objectStoreNames.contains(STORE_NAME)) {
+        database.createObjectStore(STORE_NAME);
+      }
+    };
+
+    request.onsuccess = () => {
+      db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function getDBData(key) {
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE_NAME, "readonly")
+      .objectStore(STORE_NAME).get(key);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function setDBData(key, value) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    transaction.objectStore(STORE_NAME).put(value, key);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+async function loadNamedMemoList() {
+  try {
+    const stored = await getDBData(MEMO_KEY);
+    namedMemos = Array.isArray(stored) ? stored : [];
+
+    const select = $("savedMemoSelect");
+    const oldValue = select.value;
+    select.innerHTML = "";
+
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "保存したメモを選択";
+    select.appendChild(first);
+
+    namedMemos.forEach(memo => {
+      const option = document.createElement("option");
+      option.value = String(memo.id);
+      option.textContent = memo.name;
+      select.appendChild(option);
+    });
+
+    select.value = oldValue;
+  } catch (error) {
+    console.error(error);
+    showMemoStatus("保存したメモの一覧を読み込めませんでした。");
+  }
+}
+
+function getCurrentMemoData() {
+  return {
+    text: $("memoText").innerHTML,
+    drawing: $("drawingCanvas").toDataURL("image/png")
+  };
+}
+
+function showMemoStatus(message) {
+  $("memoStatus").textContent = message;
+}
+
+async function displayMemoData(memo) {
+  if (!memo) return false;
+
+  $("memoText").innerHTML = memo.text || "";
+
+  await new Promise(resolve => {
+    requestAnimationFrame(() => {
+      resizeCanvas();
+      resolve();
+    });
+  });
+
+  await restoreDrawing(memo.drawing || "");
+
+  currentMemoId = memo.id;
+  $("memoName").value = memo.name || "";
+  $("savedMemoSelect").value = String(memo.id);
+
+  setMemoMode("text");
+  showMemoStatus("「" + (memo.name || "無題") + "」を開きました。");
+  return true;
+}
+
+async function saveNamedMemo() {
+  const name = $("memoName").value.trim();
+
+  if (!name) {
+    alert("メモの名前を入力してください。");
+    $("memoName").focus();
+    return;
+  }
+
+  try {
+    const data = getCurrentMemoData();
+
+    if (currentMemoId !== null) {
+      const index = namedMemos.findIndex(m => String(m.id) === String(currentMemoId));
+
+      if (index !== -1) {
+        namedMemos[index] = {
+          ...namedMemos[index],
+          name,
+          text: data.text,
+          drawing: data.drawing,
+          updatedAt: Date.now()
+        };
+      } else {
+        currentMemoId = null;
+      }
+    }
+
+    if (currentMemoId === null) {
+      const newMemo = {
+        id: crypto.randomUUID(),
+        name,
+        text: data.text,
+        drawing: data.drawing,
+        updatedAt: Date.now()
+      };
+
+      namedMemos.push(newMemo);
+      currentMemoId = newMemo.id;
+    }
+
+    await setDBData(MEMO_KEY, namedMemos);
+    await loadNamedMemoList();
+
+    $("savedMemoSelect").value = String(currentMemoId);
+    showMemoStatus("「" + name + "」を保存しました。");
+  } catch (error) {
+    console.error(error);
+    alert("メモを保存できませんでした。");
+  }
+}
+
+async function loadSelectedMemo() {
+  const selectedId = $("savedMemoSelect").value;
+
+  if (!selectedId) {
+    alert("開きたいメモを選択してください。");
+    return;
+  }
+
+  try {
+    const stored = await getDBData(MEMO_KEY);
+    namedMemos = Array.isArray(stored) ? stored : [];
+
+    const memo = namedMemos.find(m => String(m.id) === String(selectedId));
+
+    if (!memo) {
+      await loadNamedMemoList();
+      alert("メモが見つかりません。");
+      return;
+    }
+
+    await displayMemoData(memo);
+  } catch (error) {
+    console.error(error);
+    alert("メモの読み込みに失敗しました。");
+  }
+}
+
+async function deleteNamedMemo() {
+  const selectedId = $("savedMemoSelect").value;
+
+  if (!selectedId) {
+    alert("削除したいメモを選択してください。");
+    return;
+  }
+
+  const memo = namedMemos.find(m => String(m.id) === String(selectedId));
+  if (!memo) return alert("メモが見つかりません。");
+
+  if (!confirm("「" + memo.name + "」を本当に削除しますか？")) return;
+
+  try {
+    const stored = await getDBData(MEMO_KEY);
+    const latest = Array.isArray(stored) ? stored : [];
+
+    namedMemos = latest.filter(m => String(m.id) !== String(selectedId));
+    await setDBData(MEMO_KEY, namedMemos);
+
+    if (String(currentMemoId) === String(selectedId)) {
+      currentMemoId = null;
+      $("memoName").value = "";
+      $("memoText").innerHTML = "";
+      clearDrawing();
+    }
+
+    await loadNamedMemoList();
+    showMemoStatus("メモを削除しました。");
+  } catch (error) {
+    console.error(error);
+    alert("メモの削除に失敗しました。");
+  }
+}
+
+function saveDraftMemo() {
+  try {
+    const data = getCurrentMemoData();
+    localStorage.setItem("myMemo", data.text);
+    localStorage.setItem("myDrawing", data.drawing);
+    showMemoStatus("下書きを保存しました。");
+  } catch (error) {
+    alert("下書きを保存できませんでした。");
+  }
+}
+
+async function loadDraftMemo() {
+  $("memoText").innerHTML = localStorage.getItem("myMemo") || "";
+
+  await new Promise(resolve => {
+    requestAnimationFrame(() => {
+      resizeCanvas();
+      resolve();
+    });
+  });
+
+  await restoreDrawing(localStorage.getItem("myDrawing") || "");
+}
+
+function clearMemo() {
+  if (!confirm("現在のメモを消して新しく作成しますか？")) return;
+
+  currentMemoId = null;
+  $("memoName").value = "";
+  $("savedMemoSelect").value = "";
+  $("memoText").innerHTML = "";
+  clearDrawing();
+  setMemoMode("text");
+  showMemoStatus("新しいメモを作成しました。");
+}
+
+/* お絵描き */
+
+const canvas = $("drawingCanvas");
+const ctx = canvas.getContext("2d");
+
+let memoMode = "text";
+let drawing = false;
+let lastX = 0;
+let lastY = 0;
+
+function resizeCanvas() {
+  const rect = $("memoSheet").getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  const oldImage = canvas.toDataURL();
+
+  canvas.width = Math.round(rect.width * devicePixelRatio);
+  canvas.height = Math.round(rect.height * devicePixelRatio);
+
+  canvas.style.width = rect.width + "px";
+  canvas.style.height = rect.height + "px";
+
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+  if (oldImage && oldImage !== "data:,") {
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+    img.src = oldImage;
+  }
+}
+
+async function restoreDrawing(data) {
+  return new Promise(resolve => {
+    resizeCanvas();
+
+    const rect = canvas.getBoundingClientRect();
+
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    ctx.restore();
+
+    if (!data) {
+      resolve();
+      return;
+    }
+
+    const img = new Image();
+
+    img.onload = () => {
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      ctx.restore();
+      resolve();
+    };
+
+    img.onerror = () => resolve();
+    img.src = data;
+  });
+}
+
+function setMemoMode(mode) {
+  memoMode = mode;
+
+  $("textModeButton").classList.toggle("selected", mode === "text");
+  $("penModeButton").classList.toggle("selected", mode === "pen");
+  $("eraserModeButton").classList.toggle("selected", mode === "eraser");
+
+  $("memoText").contentEditable = mode === "text" ? "true" : "false";
+  canvas.style.pointerEvents = mode === "text" ? "none" : "auto";
+  canvas.style.cursor = mode === "eraser" ? "cell" : mode === "pen" ? "crosshair" : "text";
+}
+
+function getCanvasPosition(event) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+}
+
+canvas.addEventListener("pointerdown", event => {
+  if (memoMode === "text") return;
+
+  drawing = true;
+  canvas.setPointerCapture(event.pointerId);
+
+  const pos = getCanvasPosition(event);
+  lastX = pos.x;
+  lastY = pos.y;
+});
+
+canvas.addEventListener("pointermove", event => {
+  if (!drawing) return;
+
+  const pos = getCanvasPosition(event);
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Number($("penSize").value);
+
+  if (memoMode === "eraser") {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.strokeStyle = "rgba(0,0,0,1)";
+  } else {
+    ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = $("penColor").value;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(lastX, lastY);
+  ctx.lineTo(pos.x, pos.y);
+  ctx.stroke();
+  ctx.restore();
+
+  lastX = pos.x;
+  lastY = pos.y;
+});
+
+function stopDrawing() { drawing = false; }
+
+canvas.addEventListener("pointerup", stopDrawing);
+canvas.addEventListener("pointercancel", stopDrawing);
+canvas.addEventListener("pointerleave", stopDrawing);
+
+function clearDrawing() {
+  const rect = canvas.getBoundingClientRect();
+  ctx.clearRect(0, 0, rect.width, rect.height);
+}
+
+/* 初期化 */
+
+async function initialize() {
+  try {
+    await openDatabase();
+
+    backgroundImageData = await getDBData("myBackground") || null;
+
+    updateBackgroundSettings();
+
+    updateCategorySelects();
+    renderTodos();
+
+    await loadNamedMemoList();
+    await loadDraftMemo();
+
+    setMemoMode("text");
+    requestAnimationFrame(resizeCanvas);
+
+    checkDeadlines();
+  } catch (error) {
+    console.error(error);
+    alert("保存データの読み込みに失敗しました。");
+  }
+}
+
+window.addEventListener("resize", () => {
+  requestAnimationFrame(resizeCanvas);
+});
+
+initialize();
+</script>
+
+</body>
+</html>
